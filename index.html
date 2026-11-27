@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>レイダーズトロッコ オンライン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* VOICE: 夜の坑道を走るトロッコ。ランタンの灯りと宝石のきらめき、裏切りの緊張。
+   IDEA: 坑道の奥にある円形のレール台（ボードゲームの盤そのもの）。
+   PICTURE: 暗い岩肌の中で灯りに照らされた円形レール、走るトロッコ、積まれた宝石。
+   COLOUR and TYPE: 岩の黒茶、ランタンの琥珀、宝石の金とエメラルド、レイダーの深紅。Dela Gothic One + M PLUS Rounded 1c。
+   LAYOUT: 盤が主役で中央。右（スマホは下）に手札とプレイヤー。演出は盤の上に重ねる。 */
+:root{--rock:#1a1310;--rock2:#2a1f19;--amber:#ffb547;--gold:#f2c230;--emerald:#2fbf8f;--red:#d63a2a;--violet:#8e5bd6;--ink:#f6ead8;--sub:#c2ab8f;--card:#f8ecd2;--wood:#7a4e2b}
+*{box-sizing:border-box;min-width:0}
+html{background:#0c0806}body{min-height:100vh}
+body{margin:0;color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(120% 80% at 50% 30%,#3a2a1f 0,#1a1310 55%,#0c0806 100%) fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+ background:radial-gradient(40% 30% at 8% 12%,rgba(255,181,71,.18),transparent 70%),radial-gradient(40% 30% at 92% 18%,rgba(255,181,71,.14),transparent 70%),
+ repeating-radial-gradient(circle at 30% 120%,rgba(0,0,0,.25) 0 2px,transparent 2px 9px)}
+h1,h2,.big{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.1;margin:0;letter-spacing:.02em}
+.wrap{max-width:1240px;margin:auto;padding:clamp(12px,2.5vw,28px) max(3vw,12px);position:relative}
+.logo{font-size:clamp(30px,6vw,56px);color:var(--gold);text-shadow:0 3px 0 #7a4a00,0 0 24px rgba(255,181,71,.45)}
+.logo small{display:block;font-size:.32em;color:var(--sub);text-shadow:none;letter-spacing:.2em;margin-top:6px}
+button{font:inherit;font-weight:800;min-height:46px;padding:8px 18px;border-radius:12px;border:0;background:#4a3527;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #22170f}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #22170f}
+button.go{background:linear-gradient(#ffd36b,#e09a12);color:#2a1505;box-shadow:0 4px 0 #8a5600}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--emerald);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:46px;padding:6px 12px;border-radius:10px;border:2px solid #5a4231;background:#120c09;color:var(--ink)}
+.plank{background:linear-gradient(#3b2a1f,#2a1e16);border:2px solid #5a4231;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13px;color:var(--sub)}
+.hidden{display:none!important}
+/* ロビー */
+.lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.code{font-family:"Dela Gothic One";font-size:44px;color:var(--gold);letter-spacing:.18em}
+.seatlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.seatbox{border:2px dashed #5a4231;border-radius:14px;padding:10px;min-height:64px}
+.seatbox.on{border-style:solid;border-color:var(--amber);background:rgba(255,181,71,.07)}
+.set{display:grid;gap:10px}.set label{display:flex;justify-content:space-between;gap:10px;align-items:center}
+/* 対戦 */
+.table{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.table{grid-template-columns:minmax(0,1fr)}}
+.boardbox{position:relative;aspect-ratio:1;width:100%;max-width:680px;margin:auto}
+.boardbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#cart{transition:transform .28s cubic-bezier(.4,.1,.3,1)}
+.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(0,0,0,.25);border:2px solid transparent}
+.pl.turn{border-color:var(--amber);background:rgba(255,181,71,.10)}
+.pl .av{width:42px;height:42px;flex:none}
+.pl b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.off{opacity:.55}
+.minicards{display:flex;gap:2px;margin-top:2px}.minicards i{width:10px;height:14px;border-radius:2px;background:#6b4a33;border:1px solid #2a1e16}
+.hand{display:flex;gap:10px;flex-wrap:wrap;min-height:120px;align-items:flex-end}
+.c{width:76px;height:108px;border-radius:12px;border:0;padding:0;position:relative;flex:none;cursor:pointer;box-shadow:0 6px 0 #4a2f12,0 10px 18px rgba(0,0,0,.5);background:linear-gradient(160deg,#fff8e8,#ecd3a3);color:#3a2210}
+.c:hover:not(:disabled){transform:translateY(-8px)}
+.c .n{font-family:"Dela Gothic One";font-size:46px;line-height:108px;display:block;text-align:center}
+.c .cn{position:absolute;font-family:"Dela Gothic One";font-size:13px}.c .cn.t{left:7px;top:5px}.c .cn.b{right:7px;bottom:5px;transform:rotate(180deg)}
+.c.joker{background:linear-gradient(160deg,#5b1410,#240706);color:#ffcfc4;cursor:not-allowed}
+.c.back{background:repeating-linear-gradient(45deg,#5d3b22 0 7px,#6d4629 7px 14px);box-shadow:0 6px 0 #2a170a,0 10px 18px rgba(0,0,0,.5)}
+.c.back::after{content:"";position:absolute;inset:10px;border:2px solid rgba(255,214,140,.35);border-radius:8px}
+.c.enter{animation:dealin .45s ease both}
+@keyframes dealin{from{transform:translateY(-40px) rotate(-8deg);opacity:0}}
+.hint{font-size:13px;color:var(--sub);margin-top:6px}
+.rolebadge{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 6px;border-radius:99px;font-weight:800}
+.rolebadge.t{background:#1d5e4c}.rolebadge.r{background:#7a1a12}.rolebadge.m{background:#4d2d7a}.rolebadge.u{background:#4a3527}
+.log{max-height:180px;overflow:auto;font-size:14px;color:var(--sub)}.log p{margin:0 0 4px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:20;background:#2a1e16;border:2px solid var(--amber);padding:10px 18px;border-radius:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:92vw;text-align:center}
+.flash{position:fixed;inset:0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.flash .big{font-size:clamp(30px,7vw,64px)}
+.flash.red{background:radial-gradient(circle,rgba(214,58,42,.55),rgba(60,0,0,.85))}
+.flash.gold{background:radial-gradient(circle,rgba(242,194,48,.35),rgba(30,15,0,.75))}
+.flash.dark{background:rgba(10,6,4,.85)}
+.modal{position:fixed;inset:0;z-index:18;background:rgba(8,5,3,.82);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal .plank{max-width:520px;width:100%;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ .shake{animation:shake .45s} @keyframes shake{20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-5px,2px)}80%{transform:translate(3px,-1px)}}
+ .flash{animation:fl 1.6s ease forwards} @keyframes fl{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+ .pop{animation:pop .9s ease-out forwards} @keyframes pop{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="row" style="justify-content:space-between">
+    <h1 class="logo">レイダーズトロッコ<small>RAIDERS TROLLEY ONLINE</small></h1>
+    <span class="note" id="netState"></span>
+  </header>
+
+  <!-- 入口 -->
+  <section id="entry" class="lobby">
+    <div class="plank">
+      <h2>あそぶ</h2>
+      <div class="set" style="margin-top:12px">
+        <label>なまえ <input id="myName" maxlength="10" placeholder="なまえ"></label>
+        <button class="go" id="mkRoom">部屋をつくる</button>
+        <div class="row"><input id="joinCode" maxlength="5" placeholder="部屋コード" style="flex:1;text-transform:uppercase"><button id="joinBtn">部屋に入る</button></div>
+        <p class="note">アカウント登録は不要です。部屋をつくった人が4桁の英数字コードを伝え、ほかの人はそのコードで入ります。足りない席はCPUが入ります。</p>
+      </div>
+    </div>
+    <div class="plank">
+      <h2>ルール</h2>
+      <p>全員で1台のトロッコに乗り、15マスの円形コースを回ります。<b style="color:var(--red)">ジョーカー</b>を持つ人が<b>レイダー</b>、その右隣が<b>狂人</b>。ほかの2人は<b style="color:var(--emerald)">トロッコ陣営</b>です。</p>
+      <p>自分の番：右隣の手札から1枚引く → 数字カードを出す → その数だけ進む → 止まったマスの効果 → 山札から1枚補充。ジョーカーが引かれた瞬間、全員の役職が決め直されます。</p>
+      <p>宝石が目標数に届けばトロッコ陣営、ライフが0になればレイダー陣営の勝ち。</p>
+      <details><summary class="note">仮に決めている設定・未実装</summary><div id="prov" class="note"></div></details>
+    </div>
+  </section>
+
+  <!-- 待合室 -->
+  <section id="lobby" class="lobby hidden">
+    <div class="plank">
+      <div class="row" style="justify-content:space-between"><h2>待合室</h2><div><span class="note">部屋コード</span> <span class="code" id="roomCode"></span></div></div>
+      <div class="seatlist" id="lobbySeats"></div>
+      <p class="note" id="lobbyNote"></p>
+      <div class="row"><button class="go" id="startBtn">ゲーム開始（空き席はCPU）</button><button id="leaveBtn">退出</button></div>
+    </div>
+    <div class="plank">
+      <h2>ゲーム設定</h2>
+      <div class="set" style="margin-top:10px">
+        <label>初期ライフ（1〜15）<input id="sLife" type="number" min="1" max="15" value="5" style="width:7em"></label>
+        <label>勝利に必要な宝石数<input id="sGoal" type="number" min="1" max="99" value="10" style="width:7em"></label>
+        <label>マスの配置<select id="sLayout"><option value="fixed">固定</option><option value="shuffle">シャッフル</option></select></label>
+        <label>狂人への通知（仮）<select id="sMad"><option value="on">知らせる</option><option value="off">知らせない</option></select></label>
+        <label>投票システム<select disabled><option>OFF（詳細未確定・未実装）</option></select></label>
+      </div>
+      <p class="note" id="setNote">設定を変えられるのは部屋をつくった人だけです。</p>
+    </div>
+  </section>
+
+  <!-- 対戦 -->
+  <section id="game" class="table hidden">
+    <div class="boardbox" id="boardbox"><svg id="board" viewBox="0 0 600 600" role="img" aria-label="円形15マスのコース"></svg><svg id="fx" viewBox="0 0 600 600" aria-hidden="true" style="pointer-events:none"></svg></div>
+    <div style="display:grid;gap:14px">
+      <div class="plank">
+        <div class="row" style="justify-content:space-between"><h2 id="turnTitle"></h2><span id="myRole"></span></div>
+        <p id="prompt" style="margin:10px 0 6px"></p>
+        <div class="hand" id="pickArea"></div>
+        <div class="hint" id="pickHint"></div>
+      </div>
+      <div class="plank"><div class="row" style="justify-content:space-between"><b>あなたの手札</b><span class="note" id="effects"></span></div><div class="hand" id="myHand" style="margin-top:10px"></div></div>
+      <div class="seats" id="seats"></div>
+      <div class="plank"><b>ログ</b><div class="log" id="log"></div></div>
+    </div>
+  </section>
+</div>
+<div id="overlay"></div>
+
+<script>
+{
+// ====== 共通 ======
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = 4, CELLS = 15, PREFIX = 'raiders-trolley-v1-';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LOCAL = /[?&]local=1/.test(location.search);   // 同じブラウザのタブ同士で試すとき
+const PROV = { numbers:[1,2,3,4,5], copies:4, startHand:3, gemLoss:1 };
+$('prov').innerHTML = [
+ '数字カード：1〜5を各4枚＋ジョーカー1枚','初期手札3枚・手番の最後に山札から1枚補充','山札切れ：捨て札を混ぜて戻す',
+ 'ランダムアクシデント：6種から等確率','宝石損失：1個','移動量変化・効果反転・獲得禁止：次の1手番だけ',
+ '役職：自分の分だけ見える。ジョーカーの移動は引いた人・引かれた人にだけ知らされる','右隣：席順で次の席','最初の手番：ランダム',
+ '通信が切れた人：CPUが代わりに操作（同じ端末で入り直すと復帰）','未実装：投票システム、4人以外の人数'].map(t=>`・${esc(t)}`).join('<br>');
+const AV_COLORS = ['#e0503a','#2f9bd6','#2fbf8f','#e3a82b'];
+const avatar = (i, size=42) => `<svg class="av" viewBox="0 0 42 42" width="${size}" height="${size}"><circle cx="21" cy="21" r="20" fill="${AV_COLORS[i]}"/><path d="M8 20 Q21 2 34 20 Z" fill="#3a2a1f"/><rect x="17" y="8" width="8" height="5" rx="2" fill="#ffd36b"/><circle cx="21" cy="25" r="9" fill="#f3d2b0"/><circle cx="17.5" cy="25" r="1.6" fill="#2a1505"/><circle cx="24.5" cy="25" r="1.6" fill="#2a1505"/><path d="M18 29 q3 2 6 0" stroke="#2a1505" stroke-width="1.4" fill="none"/></svg>`;
+function toast(t, ms=2200){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
+function flash(cls, html, ms=1600){ const d=document.createElement('div'); d.className='flash '+cls; d.innerHTML=html; $('overlay').appendChild(d); setTimeout(()=>d.remove(), ms); }
+const code5 = () => [...Array(4)].map(()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+// 入り直し用の合言葉はタブごと（同じ端末の別タブは別の人として扱う）
+let myToken; try { myToken = sessionStorage.getItem('rt-token'); if(!myToken){ myToken = Math.random().toString(36).slice(2); sessionStorage.setItem('rt-token', myToken);} $('myName').value = localStorage.getItem('rt-name') || ''; } catch(e){ myToken = Math.random().toString(36).slice(2); }
+
+// ====== 通信（PeerJS。?local=1 のときは同じブラウザのタブ間） ======
+function makeNet(){
+  if (LOCAL) {
+    const id = Math.random().toString(36).slice(2);
+    let ch = null, handlers = {};
+    return {
+      host(code, onConn){ ch = new BroadcastChannel('rt-'+code); const conns={};
+        ch.onmessage = e => { const m=e.data; if(m.to!=='host') return; if(m.type==='open'){ const c={ id:m.from, send:d=>ch.postMessage({to:m.from,type:'data',data:d}), handlers:{}, on(ev,f){this.handlers[ev]=f;} }; conns[m.from]=c; onConn(c); ch.postMessage({to:m.from,type:'opened'}); }
+          else if(m.type==='data'&&conns[m.from]) conns[m.from].handlers.data?.(m.data); else if(m.type==='close'&&conns[m.from]) conns[m.from].handlers.close?.(); };
+        return Promise.resolve(); },
+      join(code){ return new Promise(res=>{ ch = new BroadcastChannel('rt-'+code); const c={ send:d=>ch.postMessage({to:'host',from:id,type:'data',data:d}), handlers:{}, on(ev,f){this.handlers[ev]=f;} };
+        ch.onmessage = e => { const m=e.data; if(m.to!==id) return; if(m.type==='opened') res(c); else if(m.type==='data') c.handlers.data?.(m.data); };
+        addEventListener('beforeunload',()=>ch.postMessage({to:'host',from:id,type:'close'})); ch.postMessage({to:'host',from:id,type:'open'}); }); },
+      close(){ ch?.close(); }
+    };
+  }
+  let peer = null;
+  return {
+    host(code, onConn){ return new Promise((res, rej)=>{ if(!window.Peer) return rej(new Error('通信ライブラリを読み込めませんでした'));
+      peer = new Peer(PREFIX+code); peer.on('open', ()=>res()); peer.on('error', e=>rej(e));
+      peer.on('connection', conn => { const c={ send:d=>{ try{conn.send(d);}catch(e){} }, on(ev,f){ conn.on(ev==='data'?'data':'close', f); } }; conn.on('open', ()=>onConn(c)); }); }); },
+    join(code){ return new Promise((res, rej)=>{ if(!window.Peer) return rej(new Error('通信ライブラリを読み込めませんでした'));
+      peer = new Peer(); peer.on('error', e=>rej(e));
+      peer.on('open', ()=>{ const conn = peer.connect(PREFIX+code, {reliable:true}); const c={ send:d=>{ try{conn.send(d);}catch(e){} }, on(ev,f){ conn.on(ev==='data'?'data':'close', f); } };
+        conn.on('open', ()=>res(c)); conn.on('error', e=>rej(e)); setTimeout(()=>rej(new Error('部屋が見つかりません')), 12000); }); }); },
+    close(){ peer?.destroy(); }
+  };
+}
+
+// ====== ホスト側：ゲーム本体（ここだけが正しい状態を持つ） ======
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const right = i => (i+1)%N;
+const FIXED = ['gem1','none','acc','rand','gem2','none','gem1','rand','none','gem3','acc','none','gem2','rand','none'];
+const ACC = ['ダメージ','宝石損失','ダメージか宝石損失を選択','移動量変化','宝石マスの効果反転','宝石獲得禁止'];
+function Host(net, code){
+  const H = { code, seats: [...Array(N)].map(()=>null), settings:{life:5,goal:10,layout:'fixed',mad:'on'}, S:null, conns:{}, evId:0, busy:false };
+  const seatOfToken = t => H.seats.findIndex(s=>s&&!s.local&&s.token===t);
+  H.addLocal = (name) => { H.seats[0] = { name, token: myToken, human:true, conn:true, local:true }; };
+  H.onConn = c => { c.on('data', m => H.msg(c, m)); c.on('close', () => { const i = H.seats.findIndex(s=>s&&s.c===c); if(i>=0){ H.seats[i].conn=false; H.log(`${H.seats[i].name} の通信が切れた（CPUが代わりに操作）`); H.push(); H.tick(); } }); };
+  H.msg = (c, m) => {
+    if (m.t==='join') {
+      let i = seatOfToken(m.token);
+      if (i<0) { if (H.S) return c.send({t:'err', msg:'ゲームが始まっています'}); i = H.seats.findIndex(s=>!s); if(i<0) return c.send({t:'err', msg:'部屋が満員です'}); H.seats[i] = { name:String(m.name||'ゲスト').slice(0,10), token:m.token, human:true }; }
+      Object.assign(H.seats[i], { c, conn:true }); if (H.S) H.log(`${H.seats[i].name} が戻ってきた`);
+      H.push(); return;
+    }
+    const i = H.seats.findIndex(s=>s&&s.c===c); if (i<0) return;
+    if (m.t==='act') H.act(i, m);
+    if (m.t==='leave' && !H.S) { H.seats[i]=null; H.push(); }
+  };
+  H.set = s => { Object.assign(H.settings, s); H.push(); };
+  H.log = t => { if (H.S) { H.S.log.unshift(t); if (H.S.log.length>60) H.S.log.pop(); } };
+  H.ev = (to, e) => { e.id = ++H.evId; (to==null ? H.S.pub : H.S.priv[to]).push(e); };
+  H.roleOf = i => { const S=H.S; const j=S.hands.findIndex(h=>h.includes('J')); return i===j?'raider':(right(j)===i?'mad':'trolley'); };
+  H.team = i => H.roleOf(i)==='trolley'?'trolley':'raider';
+  H.start = () => {
+    for (let i=0;i<N;i++) if(!H.seats[i]) H.seats[i] = { name:['CPU ツルハシ','CPU ランタン','CPU トロッコ','CPU ダイナマイト'][i], human:false, conn:true };
+    const st = H.settings, deck = shuffle(PROV.numbers.flatMap(n=>Array(PROV.copies).fill(n)));
+    const deal = shuffle(['J', ...deck.splice(0, N*PROV.startHand-1)]);
+    H.S = { hands:[...Array(N)].map((_,i)=>deal.slice(i*PROV.startHand,(i+1)*PROV.startHand)), deck, discard:[], life:Math.max(1,Math.min(15,+st.life||5)), maxLife:Math.max(1,Math.min(15,+st.life||5)), gems:0, goal:Math.max(1,+st.goal||10),
+      pos:0, board: st.layout==='shuffle'?shuffle([...FIXED]):[...FIXED], turn:Math.floor(Math.random()*N), phase:'draw', mod:null, rev:0, ban:0, log:[], pub:[], priv:[[],[],[],[]], mad:st.mad==='on', over:null, lastRole:[] };
+    H.S.lastRole = [0,1,2,3].map(H.roleOf);
+    H.log('ゲーム開始！ ジョーカーは誰かの手札にある。'); H.ev(null,{k:'turn', seat:H.S.turn});
+    H.push(); H.tick();
+  };
+  const refill = () => { const S=H.S; if(!S.deck.length && S.discard.length){ S.deck=shuffle(S.discard); S.discard=[]; H.log('山札が尽きたので捨て札を混ぜて戻した'); } return S.deck.length?S.deck.pop():null; };
+  const roleNotice = () => { const S=H.S; for(let i=0;i<N;i++){ const r=H.roleOf(i); if(r!==S.lastRole[i]){ if(r==='raider'||S.lastRole[i]==='raider'||S.mad) H.ev(i,{k:'role', role:(r==='raider'||S.mad)?r:'unknown'}); } } S.lastRole=[0,1,2,3].map(H.roleOf); };
+  H.act = (i, m) => {
+    const S=H.S; if (!S || S.over || i!==S.turn || H.busy) return;
+    if (m.a==='draw' && S.phase==='draw') {
+      const src = right(i), h = S.hands[src]; if (!h.length) { S.phase='play'; return H.push(); }
+      const k = Math.max(0, Math.min(h.length-1, m.i|0)); const c = h.splice(k,1)[0]; S.hands[i].push(c);
+      H.log(`${H.seats[i].name} が ${H.seats[src].name} から1枚引いた`); H.ev(null,{k:'draw', from:src, to:i}); H.ev(i,{k:'got', card:c});
+      if (c==='J') { H.ev(i,{k:'joker'}); H.ev(src,{k:'jokerLost'}); roleNotice(); }
+      S.phase='play'; H.push(); return H.tick();
+    }
+    if (m.a==='play' && S.phase==='play') {
+      const c = S.hands[i][m.i|0]; if (c==null || c==='J') return;
+      S.hands[i].splice(m.i|0,1); S.discard.push(c);
+      let steps=c; if (S.mod){ steps=Math.max(0,steps+S.mod.v); S.mod=null; }
+      const from=S.pos; S.pos=(S.pos+steps)%CELLS;
+      H.log(`${H.seats[i].name} が「${c}」を出した → ${steps}マス進む`); H.ev(null,{k:'move', from, steps, card:c, seat:i});
+      H.busy = true; H.push();
+      setTimeout(()=>{ H.busy=false; resolve(i); }, 450 + steps*300);
+      return;
+    }
+    if (m.a==='choose' && S.phase==='choose') { apply(i, m.v==='gem'?'gem':'dmg'); }
+  };
+  const gemCell = n => { const S=H.S; if (S.ban>0){ S.ban=0; H.log('宝石獲得禁止で、宝石を得られなかった'); H.ev(null,{k:'blocked'}); } else if (S.rev>0){ S.rev=0; S.gems=Math.max(0,S.gems-n); H.log(`効果反転！ 宝石を${n}個失った`); H.ev(null,{k:'loss', n}); } else { S.gems+=n; H.log(`宝石を${n}個獲得！`); H.ev(null,{k:'gem', n}); } };
+  const resolve = i => {
+    const S=H.S, t=S.board[S.pos];
+    if (t.startsWith('gem')) gemCell(+t[3]);
+    else { S.ban=0; S.rev=0;
+      if (t==='acc'){ S.life--; H.log('固定アクシデント！ 1ダメージ'); H.ev(null,{k:'dmg'}); }
+      else if (t==='none'){ H.log('何も起こらなかった'); H.ev(null,{k:'calm'}); }
+      else { const k=Math.floor(Math.random()*ACC.length); H.log(`ランダムアクシデント：${ACC[k]}`); H.ev(null,{k:'rand', name:ACC[k]});
+        if (k===0){ S.life--; H.ev(null,{k:'dmg'}); }
+        else if (k===1){ S.gems=Math.max(0,S.gems-PROV.gemLoss); H.ev(null,{k:'loss', n:PROV.gemLoss}); }
+        else if (k===2){ S.phase='choose'; H.push(); return H.tick(); }
+        else if (k===3){ S.mod={v:Math.random()<.5?1:-1}; H.log(`次の手番の移動量が${S.mod.v>0?'+1':'-1'}`); }
+        else if (k===4) S.rev=1; else if (k===5) S.ban=1;
+      } }
+    endTurn(i);
+  };
+  const apply = (i, v) => { const S=H.S; if (v==='dmg'){ S.life--; H.log(`${H.seats[i].name} はダメージを選んだ`); H.ev(null,{k:'dmg'}); } else { S.gems=Math.max(0,S.gems-PROV.gemLoss); H.log(`${H.seats[i].name} は宝石損失を選んだ`); H.ev(null,{k:'loss', n:PROV.gemLoss}); } endTurn(i); };
+  const endTurn = i => { const S=H.S; const n=refill(); if(n!==null) S.hands[i].push(n);
+    if (S.life<=0 || S.gems>=S.goal) { const w = S.life<=0?'raider':'trolley'; S.over = { winner:w, roles:[0,1,2,3].map(H.roleOf) }; S.phase='over'; H.log(w==='trolley'?'トロッコ陣営の勝利！':'レイダー陣営の勝利！'); H.ev(null,{k:'over'}); return H.push(); }
+    S.turn=right(i); S.phase='draw'; H.ev(null,{k:'turn', seat:S.turn}); H.busy=true; H.push(); setTimeout(()=>{ H.busy=false; H.push(); H.tick(); }, 900); };
+  // CPU（通信が切れた人も）
+  const cellVal = (pos, team) => { const S=H.S, t=S.board[pos]; let v=0; if(t.startsWith('gem')) v=(S.ban?0:(S.rev?-1:1))*(+t[3]); else if(t==='acc') v=-2; else if(t==='rand') v=-.8; return team==='trolley'?v:-v*(Math.random()<.75?1:.2); };
+  H.tick = () => { const S=H.S; if(!S||S.over||H.busy) return; const p=H.seats[S.turn]; if (p.human && p.conn) return;
+    H.busy=true; setTimeout(()=>{ H.busy=false; if(!H.S||H.S.over) return; const i=S.turn, team=H.team(i);
+      if (S.phase==='draw') return H.act(i,{a:'draw', i:Math.floor(Math.random()*Math.max(1,S.hands[right(i)].length))});
+      if (S.phase==='play') { let best=-1,bv=-1e9; S.hands[i].forEach((c,k)=>{ if(c==='J')return; const s=Math.max(0,c+(S.mod?S.mod.v:0)); const v=cellVal((S.pos+s)%CELLS,team)+Math.random()*.1; if(v>bv){bv=v;best=k;} }); return H.act(i,{a:'play', i:best}); }
+      if (S.phase==='choose') return H.act(i,{a:'choose', v: team==='raider'?'dmg':(S.gems>0?'gem':'dmg')});
+    }, 900); };
+  H.viewFor = i => {
+    const S=H.S, lobby = { t:'lobby', code:H.code, seats:H.seats.map(s=>s&&{name:s.name, human:s.human, conn:s.conn}), settings:H.settings, you:i };
+    if (!S) return lobby;
+    const role = H.roleOf(i);
+    return { t:'game', you:i, code:H.code, seats:H.seats.map((s,k)=>({name:s.name, human:s.human, conn:s.conn, n:S.hands[k].length})),
+      life:S.life, maxLife:S.maxLife, gems:S.gems, goal:S.goal, pos:S.pos, board:S.board, turn:S.turn, phase:S.phase, deck:S.deck.length, busy:H.busy,
+      effects:{mod:S.mod&&S.mod.v, rev:S.rev, ban:S.ban}, hand:S.hands[i], role:(role==='raider'||S.mad)?role:'unknown', log:S.log.slice(0,30),
+      ev:[...S.pub.slice(-12), ...S.priv[i].slice(-6)].sort((a,b)=>a.id-b.id), over:S.over, names:H.seats.map(s=>s.name) };
+  };
+  H.push = () => { H.seats.forEach((s,i)=>{ if(!s||!s.human) return; const v=H.viewFor(i); if (s.local) Client.view(v); else if (s.c && s.conn) s.c.send(v); }); };
+  H.reset = () => { H.S=null; H.seats=H.seats.map(s=>s&&s.human?s:null); H.push(); };
+  return H;
+}
+
+// ====== クライアント側（表示と操作） ======
+const Client = { net:null, conn:null, host:null, v:null, lastEv:0, anim:Promise.resolve(), shownPos:null };
+const send = m => { if (Client.host) Client.hostAct(m); else Client.conn?.send(m); };
+Client.hostAct = m => { const H=Client.host; if (m.t==='act') H.act(0, m); };
+function show(id){ ['entry','lobby','game'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); }
+async function createRoom(){
+  const name = ($('myName').value.trim()||'ホスト').slice(0,10); try{ localStorage.setItem('rt-name', name); }catch(e){}
+  const code = code5(); $('netState').textContent='部屋を準備中…';
+  const net = makeNet(); const H = Host(net, code); Client.host = H; Client.net = net;
+  try { await net.host(code, c=>H.onConn(c)); } catch(e) { $('netState').textContent=''; Client.host=null; return toast('部屋を作れませんでした：'+(e.message||e)); }
+  H.addLocal(name); $('netState').textContent = LOCAL?'テストモード（同じブラウザのタブ）':'オンライン'; H.push();
+}
+async function joinRoom(){
+  const name = ($('myName').value.trim()||'ゲスト').slice(0,10); try{ localStorage.setItem('rt-name', name); }catch(e){}
+  const code = $('joinCode').value.trim().toUpperCase(); if (code.length<4) return toast('部屋コードを入れてください');
+  $('netState').textContent='接続中…'; const net = makeNet(); Client.net = net;
+  try { const c = await net.join(code); Client.conn = c; c.on('data', m => { if (m.t==='err') { toast(m.msg, 3500); show('entry'); } else Client.view(m); }); c.on('close', ()=>{ toast('部屋との通信が切れました。もう一度同じコードで入ると戻れます。', 5000); $('netState').textContent='切断'; });
+    c.send({t:'join', name, token:myToken}); $('netState').textContent = LOCAL?'テストモード':'オンライン'; }
+  catch(e) { $('netState').textContent=''; toast('入れませんでした：'+(e.message||e), 3500); }
+}
+Client.view = v => { Client.v = v; if (v.t==='lobby') return renderLobby(v); show('game'); Client.anim = Client.anim.then(()=>playEvents(v)).then(()=>renderGame(v)).catch(()=>renderGame(v)); };
+
+function renderLobby(v){
+  show('lobby'); $('roomCode').textContent = v.code; const isHost = !!Client.host;
+  $('lobbySeats').innerHTML = v.seats.map((s,i)=>`<div class="seatbox${s?' on':''}"><div class="row">${avatar(i,36)}<div><b>${s?esc(s.name):'あき'}</b><div class="note">席${i+1}${i===v.you?'（あなた）':''}${s&&!s.conn?' ・切断中':''}${!s?' ・開始時はCPU':''}</div></div></div></div>`).join('');
+  $('lobbyNote').textContent = isHost ? `この部屋コードを、いっしょに遊ぶ人に伝えてください。` : 'ホストがゲームを始めるのを待っています。';
+  $('startBtn').classList.toggle('hidden', !isHost);
+  ['sLife','sGoal','sLayout','sMad'].forEach(k=>{ $(k).disabled=!isHost; });
+  const s=v.settings; $('sLife').value=s.life; $('sGoal').value=s.goal; $('sLayout').value=s.layout; $('sMad').value=s.mad;
+}
+
+// ---- 盤面 ----
+const CX=300, CY=300, R=228;
+const pt = (i, r=R) => { const a=-Math.PI/2+i*2*Math.PI/CELLS; return [CX+r*Math.cos(a), CY+r*Math.sin(a)]; };
+const gemPath = (x,y,s=1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 -5 L-7 -13 H7 L13 -5 L0 13 Z" fill="url(#gemG)" stroke="#5a3a00" stroke-width="1.5"/><path d="M-13 -5 H13 M-7 -13 L-3 -5 L0 13 M7 -13 L3 -5 L0 13" stroke="#fff6c9" stroke-width="1" fill="none" opacity=".7"/></g>`;
+function cellArt(t, x, y){
+  if (t.startsWith('gem')) { const n=+t[3]; let g=''; const offs = n===1?[[0,0]]:n===2?[[-8,2],[8,-2]]:[[-10,4],[10,4],[0,-6]]; offs.forEach(o=>g+=gemPath(x+o[0],y+o[1], n===1?1:.75)); return `<circle cx="${x}" cy="${y}" r="29" fill="url(#plateGold)" stroke="#6b4a00" stroke-width="3"/>${g}`; }
+  if (t==='acc') return `<circle cx="${x}" cy="${y}" r="29" fill="url(#plateRed)" stroke="#4a0d08" stroke-width="3"/><path d="M${x-14} ${y+12} L${x} ${y-15} L${x+14} ${y+12} Z" fill="#ffd36b" stroke="#2a0805" stroke-width="2"/><rect x="${x-1.6}" y="${y-5}" width="3.2" height="9" fill="#2a0805"/><circle cx="${x}" cy="${y+8}" r="1.9" fill="#2a0805"/>`;
+  if (t==='rand') return `<circle cx="${x}" cy="${y}" r="29" fill="url(#plateViolet)" stroke="#2c1450" stroke-width="3"/><rect x="${x-14}" y="${y-13}" width="28" height="26" rx="3" fill="#a0703f" stroke="#3a2210" stroke-width="2"/><path d="M${x-14} ${y-4} H${x+14} M${x-14} ${y+5} H${x+14}" stroke="#3a2210" stroke-width="1.5"/><text x="${x}" y="${y+7}" text-anchor="middle" font-family="Dela Gothic One" font-size="20" fill="#fff">?</text>`;
+  return `<circle cx="${x}" cy="${y}" r="25" fill="url(#plateRock)" stroke="#120c09" stroke-width="3"/><circle cx="${x-7}" cy="${y-5}" r="3" fill="#5a4a3e"/><circle cx="${x+6}" cy="${y+6}" r="2" fill="#5a4a3e"/>`;
+}
+const cartSVG = gems => { let pile=''; const n=Math.min(gems,9); for(let k=0;k<n;k++){ const x=-16+(k%5)*8, y=-22-Math.floor(k/5)*7; pile+=gemPath(x,y,.42); } return `<ellipse cx="0" cy="20" rx="34" ry="7" fill="#000" opacity=".45"/>${pile}<path d="M-30 -16 H30 L23 14 H-23 Z" fill="url(#woodG)" stroke="#2a1505" stroke-width="2.5"/><path d="M-30 -16 H30" stroke="#c9c2b8" stroke-width="5"/><path d="M-26 -4 H26 M-24 6 H24" stroke="#4a2a12" stroke-width="1.5"/><circle cx="-16" cy="15" r="7.5" fill="#2b2724" stroke="#9a948c" stroke-width="2.5"/><circle cx="16" cy="15" r="7.5" fill="#2b2724" stroke="#9a948c" stroke-width="2.5"/><circle cx="24" cy="-22" r="5" fill="#ffd36b" opacity=".9"/><circle cx="24" cy="-22" r="12" fill="#ffb547" opacity=".25"/>`; };
+function drawBoard(v, pos){
+  let s = `<defs>
+   <radialGradient id="pit" cx="50%" cy="42%"><stop offset="0" stop-color="#4a3626"/><stop offset=".7" stop-color="#22170f"/><stop offset="1" stop-color="#0d0805"/></radialGradient>
+   <radialGradient id="glow" cx="50%" cy="50%"><stop offset="0" stop-color="#ffb547" stop-opacity=".35"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient>
+   <linearGradient id="gemG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#f2c230"/><stop offset="1" stop-color="#b57a00"/></linearGradient>
+   <linearGradient id="woodG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a86b38"/><stop offset="1" stop-color="#6b3f1c"/></linearGradient>
+   <radialGradient id="plateGold" cx="40%" cy="35%"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c28a10"/></radialGradient>
+   <radialGradient id="plateRed" cx="40%" cy="35%"><stop offset="0" stop-color="#f0644f"/><stop offset="1" stop-color="#8e1d12"/></radialGradient>
+   <radialGradient id="plateViolet" cx="40%" cy="35%"><stop offset="0" stop-color="#b48af0"/><stop offset="1" stop-color="#4d2d7a"/></radialGradient>
+   <radialGradient id="plateRock" cx="40%" cy="35%"><stop offset="0" stop-color="#6b5a4c"/><stop offset="1" stop-color="#2e241d"/></radialGradient></defs>
+   <circle cx="300" cy="300" r="296" fill="url(#pit)"/>
+   <path d="M30 330 Q60 250 40 180 L0 160 V400 Z M570 300 Q540 240 565 170 L600 150 V420 Z" fill="#120c08" opacity=".7"/>
+   <circle cx="300" cy="300" r="150" fill="url(#glow)"/>`;
+  for (let k=0;k<75;k++){ const a=k/5; const [x1,y1]=pt(a,R-22),[x2,y2]=pt(a,R+22); s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a3020" stroke-width="7" stroke-linecap="round"/>`; }
+  s += `<circle cx="300" cy="300" r="${R+12}" fill="none" stroke="#bdb6ad" stroke-width="4"/><circle cx="300" cy="300" r="${R-12}" fill="none" stroke="#bdb6ad" stroke-width="4"/>`;
+  v.board.forEach((t,i)=>{ const [x,y]=pt(i); s += `<g>${cellArt(t,x,y)}${i===pos?`<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>`:''}</g>`; const [lx,ly]=pt(i,R+50); s+=`<text x="${lx}" y="${ly+5}" text-anchor="middle" font-family="Dela Gothic One" font-size="14" fill="#8c7760">${i+1}</text>`; });
+  // 中央：宝石の山とライフ
+  s += `<g transform="translate(300 262)">${gemPath(-22,8,1.3)}${gemPath(22,8,1.3)}${gemPath(0,-8,1.6)}</g>
+   <text x="300" y="332" text-anchor="middle" font-family="Dela Gothic One" font-size="46" fill="#ffd45a" stroke="#4a2c00" stroke-width="2" paint-order="stroke">${v.gems}<tspan font-size="22" fill="#c2ab8f" stroke="none"> / ${v.goal}</tspan></text>`;
+  const L=v.maxLife, w=Math.min(20, 230/L); for(let k=0;k<L;k++){ const x=300-(L-1)*w/2+k*w; s+=`<path transform="translate(${x} 362) scale(${w/22})" d="M0 7 L-9 -2 A5 5 0 0 1 0 -8 A5 5 0 0 1 9 -2 Z" fill="${k<v.life?'#e5473a':'#3a2a20'}" stroke="#1a0d08" stroke-width="1.5"/>`; }
+  s += `<text x="300" y="392" text-anchor="middle" font-size="13" fill="#c2ab8f">トロッコのライフ ${v.life}/${v.maxLife}</text>`;
+  const [tx,ty]=pt(pos, R-68); s += `<g id="cart" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})">${cartSVG(v.gems)}</g>`;
+  $('board').innerHTML = s;
+}
+const moveCart = p => { const [tx,ty]=pt(p, R-68); const c=$('cart'); if(c) c.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)})`); };
+function popText(text, color){ const [x,y]=pt(Client.v.pos, R-68); const g=document.createElementNS('http://www.w3.org/2000/svg','text'); g.setAttribute('x',x); g.setAttribute('y',y-40); g.setAttribute('text-anchor','middle'); g.setAttribute('font-family','Dela Gothic One'); g.setAttribute('font-size','34'); g.setAttribute('fill',color); g.setAttribute('stroke','#1a0d08'); g.setAttribute('stroke-width','3'); g.setAttribute('paint-order','stroke'); g.setAttribute('class','pop'); g.textContent=text; $('fx').appendChild(g); setTimeout(()=>g.remove(),1000); }
+
+// ---- 演出（ホストから届いたイベントを順に再生） ----
+const ROLE = { trolley:['トロッコ陣営','t'], raider:['レイダー','r'], mad:['狂人（レイダー陣営）','m'], unknown:['ジョーカーなし（トロッコ陣営か狂人）','u'] };
+async function playEvents(v){
+  const evs = v.ev.filter(e=>e.id>Client.lastEv); if (!evs.length) return;
+  if (Client.shownPos==null || Client.lastEv===0) { Client.lastEv = evs[evs.length-1].id; Client.shownPos = v.pos; drawBoard(v, v.pos); return; }
+  for (const e of evs) {
+    Client.lastEv = e.id;
+    if (e.k==='move') { drawBoard(v, e.from); for (let s=1;s<=e.steps;s++){ await sleep(300); moveCart((e.from+s)%CELLS); } Client.shownPos=(e.from+e.steps)%CELLS; await sleep(250); }
+    else if (e.k==='gem') { popText('+'+e.n, '#ffd45a'); await sleep(700); }
+    else if (e.k==='loss') { popText('-'+e.n, '#ff8a7a'); await sleep(700); }
+    else if (e.k==='blocked') { popText('獲得禁止', '#c2ab8f'); await sleep(700); }
+    else if (e.k==='dmg') { $('boardbox').classList.remove('shake'); void $('boardbox').offsetWidth; $('boardbox').classList.add('shake'); popText('ダメージ!', '#ff5a47'); await sleep(700); }
+    else if (e.k==='rand') { flash('dark', `<div><div class="note">ランダムアクシデント</div><div class="big" style="color:#c6a3ff">${esc(e.name)}</div></div>`, 1500); await sleep(1300); }
+    else if (e.k==='joker') { flash('red', `<div><div class="big" style="color:#fff">ジョーカーを引いた！</div><p style="font-size:20px">あなたは今から <b>レイダー</b>。トロッコを壊せ。</p></div>`, 2200); await sleep(1800); }
+    else if (e.k==='jokerLost') { flash('dark', `<div><div class="big" style="color:#ffcfc4">ジョーカーを引かれた</div><p>あなたはもうレイダーではない。</p></div>`, 2000); await sleep(1600); }
+    else if (e.k==='role' && e.role!=='raider') toast('あなたの役職：'+ROLE[e.role][0], 3000);
+    else if (e.k==='turn' && e.seat===v.you) toast('あなたの番です', 1500);
+  }
+}
+
+function renderGame(v){
+  if (Client.shownPos==null) Client.shownPos = v.pos;
+  drawBoard(v, v.pos); Client.shownPos = v.pos;
+  const me=v.you, my=v.turn===me && !v.over, cur=v.seats[v.turn];
+  $('turnTitle').textContent = v.over ? 'ゲーム終了' : (my ? 'あなたの番' : `${cur.name} の番`);
+  const r = ROLE[v.role]; $('myRole').innerHTML = `<span class="rolebadge ${r[1]}">${avatar(me,26)}${esc(r[0])}</span>`;
+  const ef=[]; if(v.effects.mod) ef.push(`移動量${v.effects.mod>0?'+1':'-1'}`); if(v.effects.rev) ef.push('宝石反転'); if(v.effects.ban) ef.push('獲得禁止');
+  $('effects').textContent = `山札 ${v.deck}枚` + (ef.length?' ・発動中：'+ef.join('／'):'');
+  $('seats').innerHTML = v.seats.map((s,i)=>`<div class="pl${i===v.turn?' turn':''}${s.human&&!s.conn?' off':''}">${avatar(i)}<div><b>${esc(s.name)}${i===me?'（あなた）':''}</b><span class="note">${s.human?(s.conn?'':'切断中・CPU代行'):'CPU'}</span><div class="minicards">${'<i></i>'.repeat(s.n)}</div></div></div>`).join('');
+  $('log').innerHTML = v.log.map(t=>`<p>${esc(t)}</p>`).join('');
+  // 手札
+  const playable = my && v.phase==='play' && !v.busy;
+  $('myHand').innerHTML = v.hand.map((c,i)=> c==='J' ? `<button class="c joker" disabled aria-label="ジョーカー（出せない）"><span class="cn t">JOKER</span><svg viewBox="0 0 76 108" width="76" height="108" style="position:absolute;inset:0"><circle cx="38" cy="52" r="20" fill="#2a0805"/><path d="M18 46 Q38 30 58 46 L54 54 Q38 46 22 54 Z" fill="#d63a2a"/><circle cx="31" cy="51" r="3" fill="#ffd36b"/><circle cx="45" cy="51" r="3" fill="#ffd36b"/><path d="M28 64 Q38 72 48 64" stroke="#ffd36b" stroke-width="2.5" fill="none"/></svg><span class="cn b">JOKER</span></button>`
+    : `<button class="c" ${playable?`data-play="${i}"`:'disabled'} aria-label="${c}を出す"><span class="cn t">${c}</span><span class="n">${c}</span><span class="cn b">${c}</span></button>`).join('');
+  $('myHand').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>send({t:'act', a:'play', i:+b.dataset.play}));
+  // 指示
+  let prompt='', pick='', hint='';
+  if (v.over) {
+    const w=v.over.winner; prompt = `<span class="big" style="font-size:28px;color:${w==='trolley'?'#2fbf8f':'#ff5a47'}">${w==='trolley'?'トロッコ陣営の勝利！':'レイダー陣営の勝利！'}</span>`;
+    pick = v.seats.map((s,i)=>`<div class="row" style="width:100%">${avatar(i,28)}<b>${esc(s.name)}</b><span class="rolebadge ${ROLE[v.over.roles[i]][1]}">${ROLE[v.over.roles[i]][0]}</span>${(v.over.roles[i]==='trolley')===(w==='trolley')?' <b style="color:#ffd45a">勝ち</b>':''}</div>`).join('');
+    if (Client.host) hint = `<button class="go" id="againBtn">待合室にもどる</button>`;
+  } else if (my && v.phase==='draw' && !v.busy) {
+    const src=(me+1)%N; prompt = `① <b>${esc(v.seats[src].name)}</b> の手札から1枚えらんで引いてください。`;
+    pick = [...Array(v.seats[src].n)].map((_,i)=>`<button class="c back enter" style="animation-delay:${i*60}ms" data-draw="${i}" aria-label="${i+1}枚目を引く"></button>`).join('');
+  } else if (my && v.phase==='play' && !v.busy) {
+    prompt = '② 出す数字カードを、下の手札からえらんでください。';
+    hint = '行き先：' + v.hand.filter(c=>c!=='J').map(c=>{ const s=Math.max(0,c+(v.effects.mod||0)), p=(v.pos+s)%CELLS, t=v.board[p]; return `${c}→${p+1}番(${t.startsWith('gem')?'宝石'+t[3]:t==='acc'?'事故':t==='rand'?'？':'なし'})`; }).join('　');
+  } else if (my && v.phase==='choose') {
+    prompt = 'ランダムアクシデント！ どちらかをえらんでください（相談禁止）。';
+    pick = `<button class="go" data-ch="dmg">トロッコに1ダメージ</button><button class="go" data-ch="gem">宝石を1個失う</button>`;
+  } else prompt = `<span class="note">${esc(cur.name)} が考えています…</span>`;
+  $('prompt').innerHTML = prompt; $('pickArea').innerHTML = pick; $('pickHint').innerHTML = hint;
+  $('pickArea').querySelectorAll('[data-draw]').forEach(b=>b.onclick=()=>send({t:'act', a:'draw', i:+b.dataset.draw}));
+  $('pickArea').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>send({t:'act', a:'choose', v:b.dataset.ch}));
+  const ab=$('againBtn'); if (ab) ab.onclick=()=>{ Client.lastEv=0; Client.shownPos=null; Client.host.reset(); };
+}
+
+// ---- ボタン ----
+$('mkRoom').onclick = createRoom;
+$('joinBtn').onclick = joinRoom;
+$('joinCode').addEventListener('keydown', e=>{ if(e.key==='Enter') joinRoom(); });
+$('startBtn').onclick = () => { if (!Client.host) return; Client.lastEv=0; Client.shownPos=null; Client.host.start(); };
+$('leaveBtn').onclick = () => { if (Client.conn) Client.conn.send({t:'leave'}); Client.net?.close(); location.reload(); };
+['sLife','sGoal','sLayout','sMad'].forEach(k=>$(k).addEventListener('change', ()=>{ if(Client.host) Client.host.set({life:+$('sLife').value, goal:+$('sGoal').value, layout:$('sLayout').value, mad:$('sMad').value}); }));
+const qs = new URLSearchParams(location.search); if (qs.get('room')) $('joinCode').value = qs.get('room').toUpperCase();
+if (LOCAL) $('netState').textContent = 'テストモード（同じブラウザのタブ同士）';
+}
+</script>
+</body>
+</html>
